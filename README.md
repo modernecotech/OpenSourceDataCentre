@@ -19,6 +19,18 @@ The project combines:
 - Open-source infrastructure stacks for bare metal, Kubernetes, storage, networking, monitoring, identity, AI serving, and job queueing.
 - Test harnesses and operational guidance for building systems, IT systems, AI workloads, and cost calculators.
 
+## How the projects work together
+
+OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The first planned Baghdad case applies those methods to existing hosting capacity and checks that workloads and backups can be recovered. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
+
+- **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence.
+- **Cylinder Seal** can use separately managed workloads for economic analysis, civic-work reviews and benefit auditing. [Cylinder Seal](https://github.com/modernecotech/cylinder_seal)
+- **OpenSourceRail** can run engineering studies and maintain approved project records in a separate environment. Railway operating controls retain their dedicated systems. [OpenSourceRail](https://github.com/modernecotech/OpenSourceRail)
+
+The responsible teams retain ownership of their data and operational decisions. The proposed integration exchanges deployment, resource use and restore evidence with those teams. [Current adapter roadmap](docs/software/live-adapter-roadmap.md)
+
+The local Baghdad run now exercises the public evidence bundle backup and verifies the restored files against their checksums. [Baghdad evidence restore](docs/commissioning/backup-restore-test.md#baghdad-public-evidence-restore)
+
 ## What This Repository Produces
 
 | Output | Purpose |

@@ -29,3 +29,13 @@ At minimum, test restore for:
 - Data integrity checks pass.
 - Recovery time and recovery point are recorded.
 - Owner accepts or records corrective action.
+
+## Baghdad public evidence restore
+
+The EcoCollect Baghdad reference run implements a bounded file recovery exercise for the public dossier. It archives the files declared in `ecocollect.bundle.v1`, restores them into an empty directory and checks each file against its SHA-256 digest. The resulting `deployment.evidence.v1` receipt records the archive and manifest digests and the count of verified files under `COM_BACKUP`.
+
+```bash
+python3 scripts/restore-evidence-bundle.py /path/to/bundle.json --output /path/to/new-output
+```
+
+The output contains `public-dossier.zip` and `deployment-evidence.json`. Use an existing parent directory and a fresh output path. This step covers a local file restore of approved public evidence. Encrypted tenant backups, clean-environment service startup, recovery time objectives and owner sign-off are separate commissioning steps.
