@@ -58,7 +58,7 @@ python3 scripts/rehearse-ecocollect-recovery.py \
 
 The [Compose profile](../../examples/developer-platform/ecocollect-public/compose.yaml) publishes the HTTP API on an ephemeral loopback port. PostgreSQL stays on the project network. The runner loads the accepted dossier, assigns a read-only PostgreSQL identity, checks that writes are denied, and takes a logical backup. It removes the source project before restoring into a fresh volume under a second Compose project. The restored API must return the same bytes, serve with its new reader credential and reject the source credential.
 
-The output contains the PostgreSQL archive and `service-recovery.json`. The receipt records the recovery point, measured time from fresh project creation to verified HTTP response, source revisions, digests and checks. Both projects are removed after the exercise. The archive contains the public snapshot. Cross-host recovery, restricted tenant workloads and approved recovery objectives remain commissioning gates.
+The output contains the PostgreSQL archive and `service-recovery.json`. The receipt records the recovery point, measured time from fresh project creation to verified HTTP response, source revisions, digests and checks. Both projects are removed after the exercise. The archive contains the public snapshot. Production-site recovery, restricted tenant workloads and approved recovery objectives remain commissioning gates.
 
 The recorded Baghdad rehearsal restored the first verified API response in about five seconds. The receipt identifies the exact application and deployment revisions used in the drill. [Recorded recovery evidence](evidence/baghdad-public-api-recovery.json)
 
@@ -73,3 +73,5 @@ python3 scripts/rehearse-ecocollect-recovery.py \
 ```
 
 The command checks the source archive digest and the application image and Compose revisions. It requires a distinct Linux boot and Docker Engine. It provisions a new reader credential, measures restore through the first verified response, compares that response with the source digest and verifies the target database refuses writes by the reader. The `cross-host-recovery.json` receipt records both host fingerprints and the source receipt digest. Staging images and transferring the backup take place before the timed restore.
+
+The recorded clean-host drill used a freshly booted Debian 12 KVM guest on the same physical machine as the source. It returned the verified API response in 3.8 seconds after staging, with separate Docker Engine and boot fingerprints. [Source receipt](evidence/baghdad-clean-host-source.json) · [Clean-host recovery receipt](evidence/baghdad-clean-host-recovery.json)

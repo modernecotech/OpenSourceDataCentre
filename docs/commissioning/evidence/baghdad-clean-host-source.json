@@ -1,0 +1,32 @@
+{
+  "schema": "osdc.ecocollect-service-recovery.v1",
+  "scope": "baghdad_public_evidence_api",
+  "environment": "separate_docker_projects_on_one_local_host",
+  "status": "restore_verified",
+  "osdc_revision": "6537cfa96ec3c1f30f38d96018d1488ba953b5f0",
+  "osdc_worktree_clean": true,
+  "ecocollect_image_id": "sha256:bcc34fc51cc7641ee6263a786f7cddc107d69a34f54a745c1fe379cd37328967",
+  "ecocollect_revision": "4fa82730096d05912e7077e3bd01954bfbea14e8",
+  "docker_engine_version": "29.8.0",
+  "docker_compose_version": "5.5.1",
+  "compose_profile_sha256": "1172fb5a8c0ac5302d6d442eb6db5d404ffd7c930f15763793e61ca1d1f49fc9",
+  "host": {
+    "boot_sha256": "6aba4a3d9fc51fe0105aa59768d5e9149b28cb9ebe493c911740b70f7871dbd0",
+    "engine_sha256": "0f8e57883922552b48bf864f2dbe310e6fcc297be2faa46e22ca355d1fe85326"
+  },
+  "postgres_version": "pg_restore (PostgreSQL) 18.7 (Debian 18.7-1.pgdg12+5)",
+  "bundle_sha256": "691fecf4fbb0ea88dcc51ea8b86638e2704358e9ffa0f82fe9c12010b611a0d4",
+  "api_response_sha256": "d52a8060dc4ac1989c8605bea408e763fc6d713e30f3312f0645234c86455586",
+  "backup_sha256": "09769763fbb2501d797e110157c483140010a2269f991a047d81aabca8ead74f",
+  "backup_bytes": 4889,
+  "recovery_point_utc": "2026-12-11T16:49:04+00:00",
+  "restore_to_verified_api_seconds": 5.531,
+  "checks": [
+    "source_removed_before_restore",
+    "postgres_restore_in_fresh_volume",
+    "byte_identical_api_response",
+    "service_identity_read_verified",
+    "service_identity_write_denied",
+    "source_reader_credential_rejected"
+  ]
+}
