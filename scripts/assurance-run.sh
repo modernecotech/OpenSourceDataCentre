@@ -139,7 +139,7 @@ run_optional() {
 
 run_required "build" "cargo_fmt" "$evidence_dir/cargo-fmt.txt" "cargo fmt --check"
 run_required "build" "cargo_test" "$evidence_dir/cargo-test.txt" "cargo test"
-run_required "metadata" "repository_verify" "$evidence_dir/repository-verify.txt" "scripts/verify.sh"
+run_required "metadata" "repository_verify" "$evidence_dir/repository-verify.txt" "scripts/verify.sh --skip-build"
 
 run_optional "supply-chain" "cargo_audit" "cargo audit --version" "$evidence_dir/cargo-audit.txt" "cargo audit"
 run_optional "supply-chain" "syft_spdx_sbom" "command -v syft" "$evidence_dir/osdc-sbom.spdx.json" "syft dir:. -o spdx-json='$evidence_dir/osdc-sbom.spdx.json'"
@@ -149,7 +149,11 @@ run_optional "scan" "grype_directory" "command -v grype" "$evidence_dir/grype.js
 run_optional "scan" "osv_scanner_source" "command -v osv-scanner" "$evidence_dir/osv-scanner.json" "osv-scanner scan source . --format json > '$evidence_dir/osv-scanner.json'"
 run_optional "scan" "gitleaks_source" "command -v gitleaks" "$evidence_dir/gitleaks.json" "gitleaks detect --source . --report-format json --report-path '$evidence_dir/gitleaks.json' --no-git"
 run_optional "scan" "semgrep_source" "command -v semgrep" "$evidence_dir/semgrep.json" "semgrep scan --config auto --json --output '$evidence_dir/semgrep.json' ."
-run_optional "iac-policy" "checkov_deploy" "command -v checkov" "$evidence_dir/checkov.json" "if [ -d deploy ]; then checkov -d deploy -o json --output-file-path '$evidence_dir/checkov.json'; else printf '{\"skipped\":\"deploy directory not present\"}\n' > '$evidence_dir/checkov.json'; fi"
+if [[ -d deploy ]]; then
+  run_optional "iac-policy" "checkov_deploy" "command -v checkov" "$evidence_dir/checkov.json" "checkov -d deploy -o json --output-file-path '$evidence_dir/checkov.json'"
+else
+  record_step "iac-policy" "checkov_deploy" "optional" "skipped:no-deploy-directory" "-" "test -d deploy"
+fi
 run_optional "kubernetes" "kubescape_cluster" "command -v kubescape" "$evidence_dir/kubescape.json" "kubescape scan --format json --output '$evidence_dir/kubescape.json'"
 
 commit="$(git rev-parse --short HEAD 2>/dev/null || printf unknown)"
@@ -165,13 +169,30 @@ cat > "$report" <<EOF
 - Git commit: \`$commit\`
 - Strict security: \`$strict_security\`
 - Required failures: \`$required_failures\`
-- Optional scanner warnings: \`$security_warnings\`
+- Failed optional scanner runs: \`$security_warnings\`
+
+## Check results
+
+| Check | Outcome |
+| --- | --- |
+EOF
+
+awk -F '\t' '
+  NR > 1 {
+    if ($4 == "pass") label = "Passed"
+    else if ($4 ~ /^skipped:/) label = "Not assessed (" substr($4, 9) ")"
+    else label = "Failed (" $4 ")"
+    printf "| %s | %s |\n", $2, label
+  }
+' "$manifest" >> "$report"
+
+cat >> "$report" <<'EOF'
 
 ## Files
 
-- Manifest: \`evidence-manifest.tsv\`
-- Command log: \`commands.log\`
-- Git status: \`git-status.txt\`
+- [Step manifest](evidence-manifest.tsv)
+- [Command log](commands.log)
+- [Git status](git-status.txt)
 
 This bundle is designed for later ingestion into DefectDojo, Dependency-Track,
 Wazuh/OpenSearch, Forgejo issues, or the OSDC portal evidence model.

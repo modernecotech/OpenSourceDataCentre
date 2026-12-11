@@ -3,6 +3,7 @@ set -euo pipefail
 
 run_live=0
 run_security=0
+skip_build=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -12,16 +13,21 @@ for arg in "$@"; do
     --security)
       run_security=1
       ;;
+    --skip-build)
+      skip_build=1
+      ;;
     *)
       echo "unknown option: $arg" >&2
-      echo "usage: scripts/verify.sh [--live] [--security]" >&2
+      echo "usage: scripts/verify.sh [--skip-build] [--live] [--security]" >&2
       exit 2
       ;;
   esac
 done
 
-cargo fmt --check
-cargo test
+if (( ! skip_build )); then
+  cargo fmt --check
+  cargo test
+fi
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "python3 is required for repository metadata checks" >&2

@@ -7,6 +7,7 @@ This runbook turns the assurance catalogues into repeatable operator commands. I
 | Command | Purpose |
 | --- | --- |
 | `scripts/verify.sh` | Formatting, Rust tests, CSV checks, JSON checks, Markdown link checks, and portal route documentation checks. |
+| `scripts/verify.sh --skip-build` | Repository metadata checks for runs that already record formatting and Rust test results. |
 | `scripts/verify.sh --security` | Adds `cargo audit` and Syft SBOM generation when those tools are installed. |
 | `scripts/verify.sh --live` | Smoke-tests a running portal and edge service. |
 | `scripts/assurance-run.sh --ring RING_DEV` | Runs the broad local assurance gate set and writes an evidence bundle under `target/assurance/`. |
@@ -26,6 +27,8 @@ Each assurance run writes:
 - build and metadata outputs such as `cargo-test.txt` and `repository-verify.txt`;
 - scanner outputs when installed, for example `trivy-fs.sarif`, `grype.json`, `osv-scanner.json`, `gitleaks.json`, `semgrep.json`, and SBOM files.
 
+The summary marks each check as passed, failed or not assessed. An unavailable scanner or absent deployment input is not assessed. In CI, the assurance job runs formatting, tests and metadata once, publishes the summary, and uploads any evidence available after a failure. The independent dependency-audit job requires `cargo audit`.
+
 Upgrade dry runs write under `target/assurance/upgrades/<timestamp>/`:
 
 - `upgrade-plan.md`;
@@ -40,7 +43,7 @@ Hard gates:
 
 - `cargo fmt --check`;
 - `cargo test`;
-- `scripts/verify.sh`.
+- `scripts/verify.sh --skip-build`.
 
 Optional local scanners:
 
