@@ -115,16 +115,16 @@ class Stack:
         host, _, port = address.partition(":")
         if host != "127.0.0.1" or not port.isdigit():
             raise ValueError("expected a loopback-only API port")
-        url = f"http://{address}"
+        self.api_url = f"http://{address}"
 
-        def get(path):
-            with HTTP.open(url + path, timeout=3) as response:
-                return response.read()
-
-        health = json.loads(wait_for(lambda: get("/healthz"), f"{self.name} API"))
+        health = json.loads(wait_for(lambda: self.get("/healthz"), f"{self.name} API"))
         if health != {"status": "ready", "bundle_sha256": bundle_sha256}:
             raise ValueError("API is serving an unexpected evidence bundle")
-        return get("/api/v1/baghdad/evidence")
+        return self.get("/api/v1/baghdad/evidence")
+
+    def get(self, path):
+        with HTTP.open(self.api_url + path, timeout=3) as response:
+            return response.read()
 
     def verify_reader(self, bundle_sha256):
         read = self.reader_query(self.reader, "SELECT bundle_sha256 FROM evidence.baghdad_snapshot")
@@ -190,7 +190,24 @@ def restore_snapshot(stack, archive, bundle_sha256):
     return response, elapsed, postgres_version
 
 
-def rehearse(dossier, image, output):
+def check_api_payload(response, dossier, bundle_sha256):
+    expected = {
+        "schema": "ecocollect.baghdad-public-service.v1",
+        "data_class": "public",
+        "bundle_sha256": bundle_sha256,
+    }
+    for name, path in (
+        ("municipal_baseline", "municipal-baseline.json"),
+        ("geography_release", "geo/geo-release.json"),
+        ("civic_work_review", "civic-work-review.json"),
+        ("public_case_leads", "public-case-leads.json"),
+    ):
+        expected[name] = json.loads((dossier / path).read_text(encoding="utf-8"))
+    if json.loads(response) != expected:
+        raise ValueError("public API content differs from the accepted dossier")
+
+
+def rehearse(dossier, image, output, check_case_page=False):
     runtime = runtime_metadata(image)
     bundle_sha256 = digest(dossier / "bundle.json")
     name = f"ecocollect-{secrets.token_hex(6)}"
@@ -203,17 +220,27 @@ def rehearse(dossier, image, output):
         recovered = Stack(f"{name}-recovered", image, scratch / "recovered")
         archive = evidence / "baghdad-postgres.dump"
         try:
+            print("Starting source database and loading the accepted dossier", flush=True)
             source.start_database()
             source.load(dossier)
             source.provision_reader()
             original = source.start_api(bundle_sha256)
+            check_api_payload(original, dossier, bundle_sha256)
+            if check_case_page:
+                original_page = source.get("/baghdad")
+                if bundle_sha256.encode() not in original_page or b"<main>" not in original_page:
+                    raise ValueError("resident page does not identify the served bundle")
+            print("Checking source reader permissions and creating logical backup", flush=True)
             source.verify_reader(bundle_sha256)
             with archive.open("xb") as stream:
                 source.owner("pg_dump", *ADMIN, "--format=custom", "--no-acl", stdout=stream)
             recovery_point = datetime.now(timezone.utc).isoformat(timespec="seconds")
             source.close()
 
+            print("Restoring backup and checking recovered service", flush=True)
             restored, elapsed, postgres_version = restore_snapshot(recovered, archive, bundle_sha256)
+            if check_case_page and recovered.get("/baghdad") != original_page:
+                raise ValueError("restored resident page differs from the source")
             if original != restored:
                 raise ValueError("restored API response differs from the backed-up service")
             old_credential = recovered.reader_query(source.reader, "SELECT 1")
@@ -236,11 +263,14 @@ def rehearse(dossier, image, output):
             "postgres_version": postgres_version,
             "bundle_sha256": bundle_sha256,
             "api_response_sha256": sha256(restored).hexdigest(),
+            **({"case_page_sha256": sha256(original_page).hexdigest()} if check_case_page else {}),
             "backup_sha256": digest(archive),
             "backup_bytes": archive.stat().st_size,
             "recovery_point_utc": recovery_point,
             "restore_to_verified_api_seconds": elapsed,
             "checks": [
+                "api_matches_accepted_dossier",
+                *(["byte_identical_case_page"] if check_case_page else []),
                 "source_removed_before_restore",
                 "postgres_restore_in_fresh_volume",
                 "byte_identical_api_response",
@@ -319,9 +349,12 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dossier", type=Path, help="Accepted dossier for a local rehearsal")
     mode.add_argument("--restore-from", type=Path, help="Trusted source rehearsal directory for a clean-host restore")
+    parser.add_argument("--check-case-page", action="store_true", help="Verify the resident page during a local rehearsal")
     parser.add_argument("--image", required=True, help="Locally built EcoCollect image")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.check_case_page and args.restore_from:
+        parser.error("--check-case-page requires --dossier")
     try:
         output = args.output.absolute()
         if output.exists() or output.is_symlink():
@@ -330,7 +363,7 @@ def main():
         if args.restore_from is not None:
             restore_recorded_backup(args.restore_from.resolve(strict=True), args.image, output)
         else:
-            rehearse(args.dossier.resolve(strict=True), args.image, output)
+            rehearse(args.dossier.resolve(strict=True), args.image, output, args.check_case_page)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"EcoCollect recovery rehearsal: {error}\n")
     print(f"Service recovery verified in {args.output}")

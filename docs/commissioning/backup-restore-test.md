@@ -75,3 +75,16 @@ python3 scripts/rehearse-ecocollect-recovery.py \
 The command checks the source archive digest and the application image and Compose revisions. It requires a distinct Linux boot and Docker Engine. It provisions a new reader credential, measures restore through the first verified response, compares that response with the source digest and verifies the target database refuses writes by the reader. The `cross-host-recovery.json` receipt records both host fingerprints and the source receipt digest. Staging images and transferring the backup take place before the timed restore.
 
 The recorded clean-host drill used a freshly booted Debian 12 KVM guest on the same physical machine as the source. It returned the verified API response in 3.8 seconds after staging, with separate Docker Engine and boot fingerprints. [Source receipt](evidence/baghdad-clean-host-source.json) · [Clean-host recovery receipt](evidence/baghdad-clean-host-recovery.json)
+
+### Regular integration check
+
+The **Baghdad API and recovery** job runs for pull requests and pushes to the delivery branch. It builds the EcoCollect checkout, stages the database image named in the Compose profile and uses fresh source and recovery volumes. It compares all four published JSON sections with the accepted dossier, checks both reader identities and compares the HTTP responses before and after restore. For releases with the resident page, pass `--check-case-page` to check its bundle reference and restored bytes too.
+
+Run the job locally with a prepared dossier and a fresh directory under an existing parent:
+
+```bash
+scripts/check-ecocollect-service.sh ../EcoCollect ../EcoCollect/build/ci-dossier \
+  target/baghdad-service-check --check-case-page
+```
+
+CI retains the rehearsal log and, on success, the recovery receipt. The job exercises a fresh volume on one runner. The clean-host drill above remains a separate commissioning exercise.
