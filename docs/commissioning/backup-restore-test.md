@@ -39,3 +39,23 @@ python3 scripts/restore-evidence-bundle.py /path/to/bundle.json --output /path/t
 ```
 
 The output contains `public-dossier.zip` and `deployment-evidence.json`. Use an existing parent directory and a fresh output path. This step covers a local file restore of approved public evidence. Encrypted tenant backups, clean-environment service startup, recovery time objectives and owner sign-off are separate commissioning steps.
+
+## Baghdad public API recovery
+
+The public evidence API loads the accepted EcoCollect dossier into PostgreSQL and serves the municipal baseline, geographic release, civic-work review and public leads. The rehearsal runs on a local Docker Engine with Compose. Prepare the [accepted Baghdad dossier](https://github.com/modernecotech/EcoCollect/blob/main/docs/Baghdad_Reference_Run.md) and keep the EcoCollect checkout beside OpenSourceDataCentre for these commands.
+
+```bash
+ecocollect_checkout="$(realpath ../EcoCollect)"
+revision="$(git -C "$ecocollect_checkout" rev-parse HEAD)"
+image="ecocollect-public:$revision"
+git -C "$ecocollect_checkout" archive "$revision" |
+  docker build --label "org.opencontainers.image.revision=$revision" -t "$image" -
+docker pull postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+python3 scripts/rehearse-ecocollect-recovery.py \
+  --dossier "$ecocollect_checkout/build/baghdad" \
+  --image "$image" --output target/ecocollect-recovery
+```
+
+The [Compose profile](../../examples/developer-platform/ecocollect-public/compose.yaml) publishes the HTTP API on an ephemeral loopback port. PostgreSQL stays on the project network. The runner loads the accepted dossier, assigns a read-only PostgreSQL identity, checks that writes are denied, and takes a logical backup. It removes the source project before restoring into a fresh volume under a second Compose project. The restored API must return the same bytes, serve with its new reader credential and reject the source credential.
+
+The output contains the PostgreSQL archive and `service-recovery.json`. The receipt records the recovery point, measured time from fresh project creation to verified HTTP response, source revisions, digests and checks. Both projects are removed after the exercise. The archive contains the public snapshot. Cross-host recovery, restricted tenant workloads and approved recovery objectives remain commissioning gates.

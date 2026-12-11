@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    pull_policy: never
+    environment:
+      POSTGRES_DB: ecocollect
+      POSTGRES_USER: ecocollect_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    secrets: [admin_password]
+    volumes:
+      - database:/var/lib/postgresql
+
+  api:
+    image: ${ECOCOLLECT_IMAGE:?Set the local EcoCollect service image}
+    pull_policy: never
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DB_HOST: db
+      DB_NAME: ecocollect
+      DB_USER: ecocollect_reader
+      DB_PASSWORD_FILE: /run/secrets/reader_password
+    secrets: [reader_password]
+    ports:
+      - target: 8080
+        host_ip: 127.0.0.1
+
+secrets:
+  admin_password:
+    file: ${OSDC_ADMIN_PASSWORD_FILE:?Set the owner password file}
+  reader_password:
+    file: ${OSDC_READER_PASSWORD_FILE:?Set the read-only password file}
+
+volumes:
+  database:
