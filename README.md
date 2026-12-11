@@ -23,7 +23,7 @@ The project combines:
 
 OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The first planned Baghdad case applies those methods to existing hosting capacity and checks that workloads and backups can be recovered. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
 
-- **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence.
+- **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence. [EcoCollect](https://github.com/modernecotech/EcoCollect)
 - **Cylinder Seal** can use separately managed workloads for economic analysis, civic-work reviews and benefit auditing. [Cylinder Seal](https://github.com/modernecotech/cylinder_seal)
 - **OpenSourceRail** can run engineering studies and maintain approved project records in a separate environment. Railway operating controls retain their dedicated systems. [OpenSourceRail](https://github.com/modernecotech/OpenSourceRail)
 
