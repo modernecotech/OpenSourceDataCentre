@@ -29,6 +29,7 @@ services:
     ports:
       - target: 8080
         host_ip: 127.0.0.1
+        published: "${OSDC_PUBLIC_PORT:-0}"
 
 secrets:
   admin_password:

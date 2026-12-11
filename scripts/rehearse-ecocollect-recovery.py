@@ -55,6 +55,7 @@ class Stack:
         self.env = {
             **os.environ,
             "ECOCOLLECT_IMAGE": image,
+            "OSDC_PUBLIC_PORT": "0",
             "OSDC_ADMIN_PASSWORD_FILE": str(self.admin_file),
             "OSDC_READER_PASSWORD_FILE": str(reader_file),
         }
@@ -344,23 +345,100 @@ def restore_recorded_backup(source, image, output):
         evidence.rename(output)
 
 
+
+def stage_publication(directory, scratch, name):
+    release = json.loads((directory / "release.json").read_bytes())
+    receipt = directory / "recovery/service-recovery.json"
+    archive = directory / "recovery/baghdad-postgres.dump"
+    replay = directory / "execution-receipt.json"
+    image = "ecocollect-public:" + release["application_revision"]
+    runtime = runtime_metadata(image)
+    if (
+        release["schema"] != "osdc.ecocollect-public-release.v1"
+        or release["api_schema"] != "ecocollect.baghdad-public-service.v1"
+        or release["recovery_receipt_sha256"] != digest(receipt)
+        or release["execution_receipt_sha256"] != digest(replay)
+        or release["backup_sha256"] != digest(archive)
+        or release["application_image_id"] != runtime["ecocollect_image_id"]
+        or release["application_revision"] != runtime["ecocollect_revision"]
+        or release["compose_profile_sha256"] != runtime["compose_profile_sha256"]
+    ):
+        raise ValueError(f"{directory}: release artifacts disagree with the descriptor")
+    return Stack(name, image, scratch), release
+
+
+def verify_publication(stack, release, body):
+    if sha256(body).hexdigest() != release["api_response_sha256"]:
+        raise ValueError("published API disagrees with the release descriptor")
+    if sha256(stack.get("/baghdad")).hexdigest() != release["case_page_sha256"]:
+        raise ValueError("published resident page disagrees with the release descriptor")
+
+
+def rehearse_publication(previous, proposed, output):
+    name = f"ecocollect-release-{secrets.token_hex(6)}"
+    with tempfile.TemporaryDirectory(prefix=".osdc-publication-", dir=output.parent) as temp:
+        scratch = Path(temp)
+        old, before = stage_publication(previous, scratch / "old", name + "-old")
+        new, after = stage_publication(proposed, scratch / "new", name + "-new")
+        if before["bundle_sha256"] == after["bundle_sha256"]:
+            raise ValueError("the promotion exercise requires two distinct snapshots")
+        try:
+            for stack, record, directory in ((old, before, previous), (new, after, proposed)):
+                body, _, _ = restore_snapshot(stack, directory / "recovery/baghdad-postgres.dump",
+                                              record["bundle_sha256"])
+                verify_publication(stack, record, body)
+            address = old.api_url
+            port = address.rsplit(":", 1)[1]
+            for active, target, record in ((old, new, after), (new, old, before)):
+                active.run("stop", "api", stdout=subprocess.DEVNULL)
+                target.env["OSDC_PUBLIC_PORT"] = port
+                body = target.start_api(record["bundle_sha256"])
+                if target.api_url != address:
+                    raise ValueError("published address changed during switch")
+                verify_publication(target, record, body)
+                target.verify_reader(record["bundle_sha256"])
+        finally:
+            try:
+                new.close()
+            finally:
+                old.close()
+        result = {
+            "schema": "osdc.ecocollect-publication-rehearsal.v1",
+            "scope": "one_host_ephemeral_loopback_service",
+            "previous_release_sha256": digest(previous / "release.json"),
+            "promoted_release_sha256": digest(proposed / "release.json"),
+            "verified_bundle_sequence": [before["bundle_sha256"], after["bundle_sha256"], before["bundle_sha256"]],
+            "checks": ["separate_restored_databases", "same_http_address", "promoted_api_and_page",
+                       "rollback_api_and_page", "reader_permissions_after_switch"],
+        }
+        output.mkdir()
+        (output / "publication-rehearsal.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dossier", type=Path, help="Accepted dossier for a local rehearsal")
     mode.add_argument("--restore-from", type=Path, help="Trusted source rehearsal directory for a clean-host restore")
+    mode.add_argument("--switch-releases", nargs=2, type=Path, metavar=("PREVIOUS", "PROPOSED"),
+                      help="Restore two trusted release packages and rehearse promotion and rollback")
     parser.add_argument("--check-case-page", action="store_true", help="Verify the resident page during a local rehearsal")
-    parser.add_argument("--image", required=True, help="Locally built EcoCollect image")
+    parser.add_argument("--image", help="Locally built EcoCollect image")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if args.check_case_page and args.restore_from:
+    if args.check_case_page and not args.dossier:
         parser.error("--check-case-page requires --dossier")
+    if bool(args.image) == bool(args.switch_releases):
+        parser.error("--image is required for a single snapshot and is read from each release during a switch")
     try:
         output = args.output.absolute()
         if output.exists() or output.is_symlink():
             raise FileExistsError("choose a fresh recovery evidence directory")
         output.parent.mkdir(parents=True, exist_ok=True)
-        if args.restore_from is not None:
+        if args.switch_releases:
+            rehearse_publication(*args.switch_releases, output)
+        elif args.restore_from is not None:
             restore_recorded_backup(args.restore_from.resolve(strict=True), args.image, output)
         else:
             rehearse(args.dossier.resolve(strict=True), args.image, output, args.check_case_page)

@@ -88,3 +88,20 @@ scripts/check-ecocollect-service.sh ../EcoCollect ../EcoCollect/build/ci-dossier
 ```
 
 CI retains the rehearsal log and, on success, the recovery receipt. The job exercises a fresh volume on one runner. The clean-host drill above remains a separate commissioning exercise.
+
+### Publish a Baghdad snapshot and return to the previous release
+
+The service job packages the exact tested image, public PostgreSQL dump, native replay and recovery receipts, and `release.json`. The descriptor identifies the accepted dossier, API schema, image ID, deployment commit and profile digest, both receipt digests, tested page and JSON digests, and originating CI run and attempt. Check the run conclusion and artifact origin before accepting a package. Keep both accepted release packages and their originating dossiers in the operator's release store.
+
+Both projects use the [v1 execution-receipt contract](../../examples/developer-platform/ecocollect-public/execution-receipt-v1.schema.json). Run `python3 scripts/execution_receipts.py FILE...` with EcoCollect's CI requirements installed to validate either producer's receipt. The release packager additionally checks acceptance, recovery checks, revisions and matching data. The first two consumers share this pinned implementation in OSDC. Domain checks stay with their producers.
+
+To rehearse a publication change, unpack the two trusted CI service artifacts in separate directories. Stage the database image pinned by the profile and use a checkout with the profile digest recorded in both releases. The current rehearsal covers a data and application change under one deployment profile.
+
+```bash
+docker image load -i previous/application.tar.gz
+docker image load -i proposed/application.tar.gz
+python3 scripts/rehearse-ecocollect-recovery.py --switch-releases previous proposed \
+  --output target/publication-switch
+```
+
+The rehearsal restores each release into its own database, tests both endpoints before switching, then binds the proposed API to the previous loopback port. It checks health, public JSON, the resident page and reader permissions. It switches the port back to the previous API and repeats those checks. The port switch includes a short interruption. The rehearsal tears down its temporary services and records the verified sequence. For a commissioned site, use the site's ingress to switch between the two healthy backends and retain the previous database and image until the rollback window closes. An unexpected digest, failed health probe or complaint about the published evidence is a reason for the release owner to pause or revert.

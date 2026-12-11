@@ -88,12 +88,14 @@ jobs:
           python3 tools/baghdad-dossier.py replay build/ci-dossier
       - name: Build and restore the public service
         run: osdc/scripts/check-ecocollect-service.sh eco eco/build/ci-dossier "$RUNNER_TEMP/baghdad-service" --check-case-page
+      - name: Validate receipts and package the tested public release
+        run: |
+          osdc/scripts/package-ecocollect-release.sh eco eco/build/ci-dossier "$RUNNER_TEMP/baghdad-service" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
       - name: Retain service diagnostics and recovery receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: osdc-baghdad-service
-          path: |
-            ${{ runner.temp }}/baghdad-service/rehearsal.log
-            ${{ runner.temp }}/baghdad-service/recovery/service-recovery.json
-            eco/build/ci-dossier/execution-receipt.json
+          path: ${{ runner.temp }}/baghdad-service/
+          if-no-files-found: warn
