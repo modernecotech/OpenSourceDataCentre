@@ -6,6 +6,8 @@ Open Source Data Centre helps an operator decide where to host a workload, what 
 
 For larger sites, start with the [deployment ladder](#deployment-ladder), [service catalogue](#sovereign-cloud-service-catalogue) and [current maturity](#current-maturity). The designs cover edge sites through national cloud capacity. Staffing, local support, recurring costs and site commissioning are decisions for the adopting operator.
 
+**Try the hosting digital twin.** Open `/baghdad/twin` in the EcoCollect service and choose a grid outage. Compare the battery window, offline intake, record replay and invoice clearance alongside fleet availability. Energy use and tariff estimates use explicit design assumptions. The restore interval comes from the recorded staged backup exercise. [Model, input register and dashboard](https://github.com/modernecotech/EcoCollect/tree/main/twin)
+
 ## How the projects work together
 
 OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The Baghdad public evidence service exercises these methods in CI on a fresh database volume. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
