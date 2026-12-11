@@ -1,0 +1,16 @@
+{
+  "schema": "osdc.ecocollect-public-release.v1",
+  "api_schema": "ecocollect.baghdad-public-service.v1",
+  "case_id": "baghdad-municipal-services-2025",
+  "bundle_sha256": "764646d31ab9d23268333e12f1a42442003fcce1f78ef32df1d778f06afa209c",
+  "application_revision": "7019a05702f104fb3b925d1ead013237ba733868",
+  "application_image_id": "sha256:707c8ae1db3f5dfa7a1a1683f85faf4c48c35c9e4fede1a16589e125c0133bd8",
+  "deployment_revision": "49b373e611c3963145a404590c166ac2710adf76",
+  "compose_profile_sha256": "394ce81be793da12b625f3f910798eb3e901e9d9b49867c63341e57b0acdc41b",
+  "execution_receipt_sha256": "2c7640c1d68229ee45610372ee4f5070c604b2549dff1108a2614046153bfbea",
+  "recovery_receipt_sha256": "a3eee78799f6a878873d3467d2e6e6f351fc45877c373f312bdf0213468f47c4",
+  "backup_sha256": "1c9157a1bfe8fb82ddea8dae206d1e23c5ef0460f839f1dbb3b949e39a1a669f",
+  "api_response_sha256": "d3e9fd2b0173f68baeb1ac62668ccf105637f46351a18140c893b73944ab553e",
+  "case_page_sha256": "8067a64bbdac765d5ac631ab9d9e6b4aed7b8efc7c9b6cf1273ad58ddeaa34e5",
+  "ci_run": "https://github.com/modernecotech/EcoCollect/actions/runs/48862269899/attempts/1"
+}

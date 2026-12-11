@@ -6,7 +6,11 @@ import json
 import subprocess
 from pathlib import Path
 
-from execution_receipts import PROFILE_DIR, read_receipt
+from execution_receipts import read_receipt
+from public_image import config_sha256
+
+
+PROFILE_DIR = Path(__file__).resolve().parents[1] / "examples/developer-platform/ecocollect-public"
 
 
 def digest(path):
@@ -14,7 +18,7 @@ def digest(path):
         return file_digest(stream, "sha256").hexdigest()
 
 
-def describe(eco, dossier, recovery, ci_run):
+def describe(eco, dossier, recovery, image_archive, ci_run):
     replay_path = dossier / "execution-receipt.json"
     recovery_path = recovery / "service-recovery.json"
     reference_path = eco / "data/baghdad/reference-run.json"
@@ -33,10 +37,12 @@ def describe(eco, dossier, recovery, ci_run):
         and replay["accepted_reference_sha256"] == digest(reference_path)
         and restore["ecocollect_revision"] == replay["ecocollect_revision"] == revision
         and replay["ecocollect_worktree_clean"] and restore["osdc_worktree_clean"]
-        and replay["checks"].get("accepted_baseline") == "passed"
+        and {"accepted_baseline", "companion_revisions", "public_contracts",
+             "dossier_and_restore_integrity"}.issubset(replay["checks"])
         and all(value == "passed" for value in replay["checks"].values())
         and required_checks.issubset(restore["checks"])
         and restore["compose_profile_sha256"] == digest(PROFILE_DIR / "compose.yaml")
+        and restore["ecocollect_image_config_sha256"] == config_sha256(image_archive, "ecocollect-public:" + revision)
         and restore["backup_sha256"] == digest(recovery / "baghdad-postgres.dump")
     ):
         raise ValueError("release inputs do not identify the same accepted, restored service")
@@ -47,6 +53,8 @@ def describe(eco, dossier, recovery, ci_run):
         "case_id": reference["case_id"], "bundle_sha256": bundle,
         "application_revision": restore["ecocollect_revision"],
         "application_image_id": restore["ecocollect_image_id"],
+        "application_config_sha256": restore["ecocollect_image_config_sha256"],
+        "application_archive_sha256": digest(image_archive),
         "deployment_revision": restore["osdc_revision"],
         "compose_profile_sha256": restore["compose_profile_sha256"],
         "execution_receipt_sha256": digest(replay_path),
@@ -60,10 +68,10 @@ def describe(eco, dossier, recovery, ci_run):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("eco", "dossier", "recovery", "output"):
+    for name in ("eco", "dossier", "recovery", "image-archive", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--ci-run", required=True)
     args = parser.parse_args()
-    descriptor = describe(args.eco, args.dossier, args.recovery, args.ci_run)
+    descriptor = describe(args.eco, args.dossier, args.recovery, args.image_archive, args.ci_run)
     with args.output.open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(descriptor, indent=2) + "\n")

@@ -1,0 +1,18 @@
+{
+  "schema": "osdc.ecocollect-publication-rehearsal.v1",
+  "scope": "one_host_ephemeral_loopback_service",
+  "previous_release_sha256": "a5f5554197ab02406e0b143f47dd9ab99b8df70b7f71cb24f0d179b92eca8a17",
+  "promoted_release_sha256": "c8749e3496ed3242eb8bff99472892d830ccce694b9ee156f131444d50c30ade",
+  "verified_bundle_sequence": [
+    "691fecf4fbb0ea88dcc51ea8b86638e2704358e9ffa0f82fe9c12010b611a0d4",
+    "764646d31ab9d23268333e12f1a42442003fcce1f78ef32df1d778f06afa209c",
+    "691fecf4fbb0ea88dcc51ea8b86638e2704358e9ffa0f82fe9c12010b611a0d4"
+  ],
+  "checks": [
+    "separate_restored_databases",
+    "same_http_address",
+    "promoted_api_and_page",
+    "rollback_api_and_page",
+    "reader_permissions_after_switch"
+  ]
+}

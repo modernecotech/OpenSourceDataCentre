@@ -1,27 +1,14 @@
 # Open Source Data Centre
 
-Open Source Data Centre is a reference architecture, software stack, mechanical design system, and procurement toolkit for countries that need sovereign, sustainable, affordable datacentres.
+Open Source Data Centre helps an operator decide where to host a workload, what it costs to run, and how to recover it. Local engineers can use the reference designs, procurement tools and software to plan capacity, compare power and cooling options, commission equipment, and maintain it through replacement.
 
-The project is designed for developing-world governments, universities, public-sector clouds, national AI programmes, hospitals, telecom operators, and regional infrastructure companies that need to host sensitive data locally without becoming permanently dependent on hyperscalers, proprietary datacentre vendors, or closed management platforms.
+**Try a bounded workload.** Build the Baghdad public evidence service on an existing host, restore it into a fresh database and check the resident page. The commissioning guide identifies the prerequisites, operator steps and evidence produced. [Deploy, restore and roll back](docs/commissioning/backup-restore-test.md#baghdad-public-api-recovery)
 
-The goal is not to build a fragile "cheap datacentre."
-
-The goal is to make reliable, maintainable, auditable datacentre infrastructure that can be built in stages, operated by local engineers, repaired with documented parts, powered partly by local renewable energy, and expanded from a 50 kW edge site to a national AI-ready sovereign cloud.
-
-**Mission:** build sovereign cloud capacity that countries can own, understand, repair, expand, and power sustainably.
-
-The project combines:
-
-- Building systems for DC-powered HVAC auxiliaries, lighting, physical security, solar power, sodium-ion storage, and earth-based cooling.
-- FreeCAD 1.1 design artifacts for mechanical parts, racks, adapters, cable paths, and serviceable assemblies.
-- Flexible rack patterns for 19-inch EIA, Open19, OCP Open Rack V3, and Open Rack Wide where appropriate.
-- A Rust-based unified control plane for lifecycle delivery, inventory, observability, cost modelling, scheduling, workflow automation, and user/admin interfaces.
-- Open-source infrastructure stacks for bare metal, Kubernetes, storage, networking, monitoring, identity, AI serving, and job queueing.
-- Test harnesses and operational guidance for building systems, IT systems, AI workloads, and cost calculators.
+For larger sites, start with the [deployment ladder](#deployment-ladder), [service catalogue](#sovereign-cloud-service-catalogue) and [current maturity](#current-maturity). The designs cover edge sites through national cloud capacity. Staffing, local support, recurring costs and site commissioning are decisions for the adopting operator.
 
 ## How the projects work together
 
-OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The first planned Baghdad case applies those methods to existing hosting capacity and checks that workloads and backups can be recovered. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
+OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The Baghdad public evidence service exercises these methods in CI on a fresh database volume. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
 
 - **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence. [EcoCollect](https://github.com/modernecotech/EcoCollect)
 - **Cylinder Seal** can use separately managed workloads for economic analysis, civic-work reviews and benefit auditing. [Cylinder Seal](https://github.com/modernecotech/cylinder_seal)
@@ -29,7 +16,7 @@ OpenSourceDataCentre contributes hosting profiles, commissioning checks and reco
 
 The responsible teams retain ownership of their data and operational decisions. The proposed integration exchanges deployment, resource use and restore evidence with those teams. [Current adapter roadmap](docs/software/live-adapter-roadmap.md)
 
-The local Baghdad run now exercises the public evidence bundle backup and verifies the restored files against their checksums. [Baghdad evidence restore](docs/commissioning/backup-restore-test.md#baghdad-public-evidence-restore)
+A release package links the image and approved public snapshot to the CI run and recovery evidence. [Publication procedure](docs/commissioning/backup-restore-test.md#publish-a-baghdad-snapshot-and-return-to-the-previous-release)
 
 ## What This Repository Produces
 

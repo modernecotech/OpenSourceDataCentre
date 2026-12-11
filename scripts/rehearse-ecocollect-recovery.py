@@ -15,6 +15,9 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 
+from public_image import config_sha256
+
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "examples/developer-platform/ecocollect-public/compose.yaml"
 ADMIN = ("-h", "127.0.0.1", "-U", "ecocollect_owner", "-d", "ecocollect")
@@ -163,7 +166,15 @@ def runtime_metadata(image):
         raise ValueError("expected a Docker Engine identity")
     boot_id = Path("/proc/sys/kernel/random/boot_id")
     image_info = json.loads(command("docker", "image", "inspect", image, text=True, stdout=subprocess.PIPE))[0]
+    # Engine versions may expose either a manifest or configuration as image ID.
+    tags = image_info.get("RepoTags") or []
+    tag = image if image in tags else next(iter(tags), None)
+    with tempfile.TemporaryDirectory(prefix="ecocollect-image-") as temp:
+        archive = Path(temp) / "image.tar"
+        command("docker", "image", "save", "-o", str(archive), tag or image)
+        configuration = config_sha256(archive, tag)
     return {
+        "ecocollect_image_config_sha256": configuration,
         "osdc_revision": osdc_revision,
         "osdc_worktree_clean": osdc_clean,
         "ecocollect_image_id": image_info["Id"],
@@ -296,7 +307,9 @@ def restore_recorded_backup(source, image, output):
         or source_receipt["backup_bytes"] != archive.stat().st_size
     ):
         raise ValueError("backup and source recovery receipt do not agree")
-    for key in ("ecocollect_image_id", "ecocollect_revision", "compose_profile_sha256"):
+    if not same_image(runtime, source_receipt["ecocollect_image_id"], source_receipt.get("ecocollect_image_config_sha256")):
+        raise ValueError("restore must use the recorded application image")
+    for key in ("ecocollect_revision", "compose_profile_sha256"):
         if source_receipt[key] != runtime[key]:
             raise ValueError(f"restore must use the recorded {key}")
     origin, target = source_receipt.get("host", {}), runtime["host"]
@@ -345,6 +358,11 @@ def restore_recorded_backup(source, image, output):
         evidence.rename(output)
 
 
+def same_image(runtime, original_id, configuration):
+    if configuration is not None:
+        return configuration == runtime["ecocollect_image_config_sha256"]
+    return original_id in {runtime["ecocollect_image_id"], "sha256:" + runtime["ecocollect_image_config_sha256"]}
+
 
 def stage_publication(directory, scratch, name):
     release = json.loads((directory / "release.json").read_bytes())
@@ -359,7 +377,9 @@ def stage_publication(directory, scratch, name):
         or release["recovery_receipt_sha256"] != digest(receipt)
         or release["execution_receipt_sha256"] != digest(replay)
         or release["backup_sha256"] != digest(archive)
-        or release["application_image_id"] != runtime["ecocollect_image_id"]
+        or ("application_archive_sha256" in release
+            and release["application_archive_sha256"] != digest(directory / "application.tar.gz"))
+        or not same_image(runtime, release["application_image_id"], release.get("application_config_sha256"))
         or release["application_revision"] != runtime["ecocollect_revision"]
         or release["compose_profile_sha256"] != runtime["compose_profile_sha256"]
     ):
@@ -413,7 +433,6 @@ def rehearse_publication(previous, proposed, output):
         }
         output.mkdir()
         (output / "publication-rehearsal.json").write_text(json.dumps(result, indent=2) + "\n")
-
 
 
 def main():
