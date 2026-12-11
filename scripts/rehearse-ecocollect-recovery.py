@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy and restore the accepted Baghdad API in two local Docker projects."""
+"""Rehearse the Baghdad API locally or restore its recorded backup on a clean host."""
 
 import argparse
 from datetime import datetime, timezone
@@ -142,9 +142,7 @@ class Stack:
             self.started = False
 
 
-def rehearse(dossier, image, output):
-    if output.exists() or output.is_symlink():
-        raise FileExistsError("choose a fresh recovery evidence directory")
+def runtime_metadata(image):
     endpoint = os.environ.get("DOCKER_HOST")
     if os.environ.get("DOCKER_CONTEXT") or not endpoint:
         endpoint = command(
@@ -152,17 +150,49 @@ def rehearse(dossier, image, output):
             text=True, stdout=subprocess.PIPE,
         ).strip()
     if not endpoint.startswith(("unix://", "npipe://")):
-        raise ValueError("the rehearsal requires a local Docker Engine")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    bundle_sha256 = digest(dossier / "bundle.json")
+        raise ValueError("run recovery on the host that owns the Docker Engine")
     osdc_revision = command("git", "rev-parse", "HEAD", cwd=ROOT, text=True, stdout=subprocess.PIPE).strip()
     osdc_clean = not command("git", "status", "--porcelain", cwd=ROOT, text=True, stdout=subprocess.PIPE).strip()
     docker_version = command("docker", "version", "--format", "{{.Server.Version}}",
                              text=True, stdout=subprocess.PIPE).strip()
     compose_version = command("docker", "compose", "version", "--short",
                               text=True, stdout=subprocess.PIPE).strip()
+    engine_id = command("docker", "info", "--format", "{{.ID}}", text=True, stdout=subprocess.PIPE).strip()
+    if not engine_id:
+        raise ValueError("expected a Docker Engine identity")
+    boot_id = Path("/proc/sys/kernel/random/boot_id")
     image_info = json.loads(command("docker", "image", "inspect", image, text=True, stdout=subprocess.PIPE))[0]
-    image_revision = (image_info["Config"].get("Labels") or {}).get("org.opencontainers.image.revision")
+    return {
+        "osdc_revision": osdc_revision,
+        "osdc_worktree_clean": osdc_clean,
+        "ecocollect_image_id": image_info["Id"],
+        "ecocollect_revision": (image_info["Config"].get("Labels") or {}).get("org.opencontainers.image.revision"),
+        "docker_engine_version": docker_version,
+        "docker_compose_version": compose_version,
+        "compose_profile_sha256": digest(PROFILE),
+        "host": {
+            "boot_sha256": digest(boot_id) if boot_id.is_file() else None,
+            "engine_sha256": sha256(engine_id.encode("utf-8")).hexdigest(),
+        },
+    }
+
+
+def restore_snapshot(stack, archive, bundle_sha256):
+    started = time.monotonic()
+    stack.start_database()
+    with archive.open("rb") as stream:
+        stack.owner("pg_restore", *ADMIN, "--single-transaction", "--no-owner", "--no-acl", stdin=stream)
+    stack.provision_reader()
+    response = stack.start_api(bundle_sha256)
+    elapsed = round(time.monotonic() - started, 3)
+    stack.verify_reader(bundle_sha256)
+    postgres_version = stack.owner("pg_restore", "--version", text=True, stdout=subprocess.PIPE).strip()
+    return response, elapsed, postgres_version
+
+
+def rehearse(dossier, image, output):
+    runtime = runtime_metadata(image)
+    bundle_sha256 = digest(dossier / "bundle.json")
     name = f"ecocollect-{secrets.token_hex(6)}"
 
     with tempfile.TemporaryDirectory(prefix=".osdc-ecocollect-", dir=output.parent) as temp:
@@ -183,22 +213,14 @@ def rehearse(dossier, image, output):
             recovery_point = datetime.now(timezone.utc).isoformat(timespec="seconds")
             source.close()
 
-            started = time.monotonic()
-            recovered.start_database()
-            with archive.open("rb") as stream:
-                recovered.owner("pg_restore", *ADMIN, "--single-transaction", "--no-owner", "--no-acl", stdin=stream)
-            recovered.provision_reader()
-            restored = recovered.start_api(bundle_sha256)
+            restored, elapsed, postgres_version = restore_snapshot(recovered, archive, bundle_sha256)
             if original != restored:
                 raise ValueError("restored API response differs from the backed-up service")
-            elapsed = round(time.monotonic() - started, 3)
-            recovered.verify_reader(bundle_sha256)
             old_credential = recovered.reader_query(source.reader, "SELECT 1")
             if old_credential.returncode == 0:
                 raise ValueError("the recovered database accepted the source reader credential")
             if "password authentication failed" not in old_credential.stderr:
                 raise ValueError("expected the recovered service to reject the source reader credential")
-            postgres_version = recovered.owner("pg_restore", "--version", text=True, stdout=subprocess.PIPE).strip()
         finally:
             try:
                 recovered.close()
@@ -210,14 +232,8 @@ def rehearse(dossier, image, output):
             "scope": "baghdad_public_evidence_api",
             "environment": "separate_docker_projects_on_one_local_host",
             "status": "restore_verified",
-            "osdc_revision": osdc_revision,
-            "osdc_worktree_clean": osdc_clean,
-            "ecocollect_image_id": image_info["Id"],
-            "ecocollect_revision": image_revision,
+            **runtime,
             "postgres_version": postgres_version,
-            "docker_engine_version": docker_version,
-            "docker_compose_version": compose_version,
-            "compose_profile_sha256": digest(PROFILE),
             "bundle_sha256": bundle_sha256,
             "api_response_sha256": sha256(restored).hexdigest(),
             "backup_sha256": digest(archive),
@@ -236,15 +252,86 @@ def rehearse(dossier, image, output):
         evidence.rename(output)
 
 
+def restore_recorded_backup(source, image, output):
+    receipt_path = source / "service-recovery.json"
+    archive = source / "baghdad-postgres.dump"
+    source_receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    runtime = runtime_metadata(image)
+    if (
+        source_receipt["schema"] != "osdc.ecocollect-service-recovery.v1"
+        or source_receipt["scope"] != "baghdad_public_evidence_api"
+        or source_receipt["status"] != "restore_verified"
+        or source_receipt["backup_sha256"] != digest(archive)
+        or source_receipt["backup_bytes"] != archive.stat().st_size
+    ):
+        raise ValueError("backup and source recovery receipt do not agree")
+    for key in ("ecocollect_image_id", "ecocollect_revision", "compose_profile_sha256"):
+        if source_receipt[key] != runtime[key]:
+            raise ValueError(f"restore must use the recorded {key}")
+    origin, target = source_receipt.get("host", {}), runtime["host"]
+    if any(not origin.get(key) or not target[key] or origin[key] == target[key] for key in target):
+        raise ValueError("cross-host recovery requires a separate Linux boot and Docker Engine")
+
+    with tempfile.TemporaryDirectory(prefix=".osdc-ecocollect-", dir=output.parent) as temp:
+        scratch = Path(temp)
+        evidence = scratch / "evidence"
+        evidence.mkdir()
+        recovered = Stack(f"ecocollect-cross-host-{secrets.token_hex(6)}", image, scratch / "recovered")
+        try:
+            body, elapsed, postgres_version = restore_snapshot(recovered, archive, source_receipt["bundle_sha256"])
+            response_sha256 = sha256(body).hexdigest()
+            if response_sha256 != source_receipt["api_response_sha256"]:
+                raise ValueError("restored API response differs from the backed-up service")
+            invalid_password = recovered.reader_query(secrets.token_hex(32), "SELECT 1")
+            if invalid_password.returncode == 0 or "password authentication failed" not in invalid_password.stderr:
+                raise ValueError("expected PostgreSQL to reject an incorrect reader credential")
+        finally:
+            recovered.close()
+
+        (evidence / "cross-host-recovery.json").write_text(json.dumps({
+            "schema": "osdc.ecocollect-cross-host-recovery.v1",
+            "scope": source_receipt["scope"],
+            "status": "restore_verified",
+            "source_host": origin,
+            "source_receipt_sha256": digest(receipt_path),
+            **runtime,
+            "postgres_version": postgres_version,
+            "bundle_sha256": source_receipt["bundle_sha256"],
+            "backup_sha256": source_receipt["backup_sha256"],
+            "api_response_sha256": response_sha256,
+            "recovery_point_utc": source_receipt["recovery_point_utc"],
+            "restore_to_verified_api_seconds": elapsed,
+            "checks": [
+                "separate_linux_boot_and_docker_engine",
+                "source_backup_checksum_verified",
+                "postgres_restore_in_fresh_volume",
+                "byte_identical_api_response",
+                "service_identity_read_verified",
+                "service_identity_write_denied",
+                "incorrect_reader_credential_rejected",
+            ],
+        }, indent=2) + "\n", encoding="utf-8")
+        evidence.rename(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dossier", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dossier", type=Path, help="Accepted dossier for a local rehearsal")
+    mode.add_argument("--restore-from", type=Path, help="Trusted source rehearsal directory for a clean-host restore")
     parser.add_argument("--image", required=True, help="Locally built EcoCollect image")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        rehearse(args.dossier.resolve(strict=True), args.image, args.output.absolute())
-    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
+        output = args.output.absolute()
+        if output.exists() or output.is_symlink():
+            raise FileExistsError("choose a fresh recovery evidence directory")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if args.restore_from is not None:
+            restore_recorded_backup(args.restore_from.resolve(strict=True), args.image, output)
+        else:
+            rehearse(args.dossier.resolve(strict=True), args.image, output)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"EcoCollect recovery rehearsal: {error}\n")
     print(f"Service recovery verified in {args.output}")
 

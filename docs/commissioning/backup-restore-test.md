@@ -61,3 +61,15 @@ The [Compose profile](../../examples/developer-platform/ecocollect-public/compos
 The output contains the PostgreSQL archive and `service-recovery.json`. The receipt records the recovery point, measured time from fresh project creation to verified HTTP response, source revisions, digests and checks. Both projects are removed after the exercise. The archive contains the public snapshot. Cross-host recovery, restricted tenant workloads and approved recovery objectives remain commissioning gates.
 
 The recorded Baghdad rehearsal restored the first verified API response in about five seconds. The receipt identifies the exact application and deployment revisions used in the drill. [Recorded recovery evidence](evidence/baghdad-public-api-recovery.json)
+
+### Restore on a clean Linux host
+
+Run the source rehearsal with the current tool to record the source boot and Docker Engine fingerprints. Transfer only its `baghdad-postgres.dump` and `service-recovery.json` to the recovery host through your approved channel. Stage the identical EcoCollect image there with `docker image save` and `docker image load`. Use the recorded OpenSourceDataCentre revision and stage the PostgreSQL image pinned by the Compose profile.
+
+```bash
+python3 scripts/rehearse-ecocollect-recovery.py \
+  --restore-from /path/to/trusted-source-evidence \
+  --image "$image" --output target/ecocollect-clean-host
+```
+
+The command checks the source archive digest and the application image and Compose revisions. It requires a distinct Linux boot and Docker Engine. It provisions a new reader credential, measures restore through the first verified response, compares that response with the source digest and verifies the target database refuses writes by the reader. The `cross-host-recovery.json` receipt records both host fingerprints and the source receipt digest. Staging images and transferring the backup take place before the timed restore.
