@@ -23,3 +23,17 @@ class WorkloadTest(unittest.TestCase):
         for p, s in (({"pue": 0.8}, {}), ({"availability": 1.1}, {}), ({}, {"currency": "IQD"})):
             with self.assertRaises(ValueError):
                 workload(PROFILE | p, SITE | s, 1e6, 0)
+
+    def test_delivered_power_and_funded_renewal(self):
+        from iraq_workload import service
+        stock = {}
+        zero = service(PROFILE, SITE, 1e6, 0, 0, stock, 0)
+        self.assertEqual((zero["users"], zero["quality"], zero["cost"]), (0, 0, 0))
+        for age in range(1, 5):
+            limited = service(PROFILE, SITE, 1e6, 0, 73.625, stock, age)
+            self.assertAlmostEqual(limited["users"], 500000)
+            self.assertAlmostEqual(limited["quality"], 0.475)
+        rebuilt = service(PROFILE, SITE, 1e6, 0, 850, stock, 5)
+        self.assertAlmostEqual(rebuilt["renewal"], 44)
+        self.assertAlmostEqual(rebuilt["users"], 400000)
+        self.assertAlmostEqual(stock["cash"], 8.8)
