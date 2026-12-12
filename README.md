@@ -2,25 +2,26 @@
 
 Open Source Data Centre helps an operator decide where to host a workload, what it costs to run, and how to recover it. Local engineers can use the reference designs, procurement tools and software to plan capacity, compare power and cooling options, commission equipment, and maintain it through replacement.
 
-**Try a bounded workload.** Build the Baghdad public evidence service on an existing host, restore it into a fresh database and check the resident page. The commissioning guide identifies the prerequisites, operator steps and evidence produced. [Deploy, restore and roll back](docs/commissioning/backup-restore-test.md#baghdad-public-api-recovery)
+## Choose a workload
 
-For larger sites, start with the [deployment ladder](#deployment-ladder), [service catalogue](#sovereign-cloud-service-catalogue) and [current maturity](#current-maturity). The designs cover edge sites through national cloud capacity. Staffing, local support, recurring costs and site commissioning are decisions for the adopting operator.
+| Question | Run or inspect | What it establishes |
+| --- | --- | --- |
+| Can an operator recover Baghdad's public evidence service? | [Deploy, restore and roll back](docs/commissioning/backup-restore-test.md#baghdad-public-api-recovery) | The drill restores a staged backup to a fresh database and checks the resident page. It measures one part of recovery. |
+| What happens to collections and payments during an outage? | Choose a grid outage at `/baghdad/twin` on EcoCollect's service. See the [district model and sources](https://github.com/modernecotech/EcoCollect/tree/main/twin). | Simulated battery life, offline intake and replay interact with the measured restore interval. |
+| Can business AI recover when electricity returns? | [Replay the six-year power and equipment example](data/ai-ready/README.md#what-happens-after-power-returns) | Five years of rationing reduce fees. The simulated host can replace only about 322,115 of a million requested seats even with full power in year six. |
 
-**Try the hosting digital twin.** Open `/baghdad/twin` in the EcoCollect service and choose a grid outage. Compare the battery window, offline intake, record replay and invoice clearance alongside fleet availability. Energy use and tariff estimates use explicit design assumptions. The restore interval comes from the recorded staged backup exercise. [Model, input register and dashboard](https://github.com/modernecotech/EcoCollect/tree/main/twin)
+For larger sites, start with the [deployment ladder](#deployment-ladder), [service catalogue](#sovereign-cloud-service-catalogue) and [current maturity](#current-maturity). Operators still need site evidence, staff, support arrangements and recurring budgets.
 
 ## How the projects work together
 
-[National transition study](data/ai-ready/README.md) · Compare facility electricity, imported licences, local support and training for business AI adoption across Iraq.
+The [Iraq national comparison](https://github.com/modernecotech/cylinder_seal/tree/main/national) separates the municipal records host from the additional business AI workload.
 
-OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The Baghdad public evidence service exercises these methods in CI on a fresh database volume. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
+- **[EcoCollect](https://github.com/modernecotech/EcoCollect/tree/main/national#how-shortages-affect-computing)** allocates electricity after protecting essential demand, including the municipal host and the [OpenSourceRail Baghdad network](https://github.com/modernecotech/OpenSourceRail/tree/main/cities/Baghdad). The city account already includes both.
+- **OpenSourceDataCentre** converts delivered electricity and available equipment into [active seats, service quality and costs](data/ai-ready/README.md). The national calculation runs in Python, independently of the Rust portal.
+- **Cylinder Seal** tests whether employers would pay for each application and tracks jobs, income, imports and renewal. Compare [upkeep strategies](https://github.com/modernecotech/cylinder_seal/tree/main/national/upkeep) with [pairs of investments sharing a budget](https://github.com/modernecotech/cylinder_seal/tree/main/national/synergy).
+- **[platform-automation](https://github.com/modernecotech/platform-automation/blob/main/execution_receipts/transition.py)** checks the national accounts and tests responses to shortages. The participating teams retain their data and operating responsibilities.
 
-- **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence. [EcoCollect](https://github.com/modernecotech/EcoCollect)
-- **Cylinder Seal** can use separately managed workloads for economic analysis, civic-work reviews and benefit auditing. [Cylinder Seal](https://github.com/modernecotech/cylinder_seal)
-- **OpenSourceRail** can run engineering studies and maintain approved project records in a separate environment. Railway operating controls retain their dedicated systems. [OpenSourceRail](https://github.com/modernecotech/OpenSourceRail)
-
-The responsible teams retain ownership of their data and operational decisions. The proposed integration exchanges deployment, resource use and restore evidence with those teams. [Current adapter roadmap](docs/software/live-adapter-roadmap.md)
-
-A release package links the image and approved public snapshot to the CI run and recovery evidence. [Publication procedure](docs/commissioning/backup-restore-test.md#publish-a-baghdad-snapshot-and-return-to-the-previous-release)
+The Baghdad public evidence service has a separate CI restore drill. A release package links the image and approved public snapshot to the run and recovery evidence. [Publication procedure](docs/commissioning/backup-restore-test.md#publish-a-baghdad-snapshot-and-return-to-the-previous-release) · [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md) · [Adapter roadmap](docs/software/live-adapter-roadmap.md)
 
 ## What This Repository Produces
 
@@ -119,11 +120,11 @@ Harbor          Velero              Edge Shield/Coraza
 Argo/Flux       Cilium              Suricata/Zeek
 ```
 
-The Rust layer does not replace mature infrastructure systems. It provides the unified portal/API, lifecycle control plane, policy checks, cost and sustainability calculations, approval flows, config generation, health checks, audit events, and GitOps rollout orchestration.
+The Rust prototypes demonstrate the portal and API, policy checks, cost and sustainability calculations, approval flows, configuration generation, health checks and audit events. Production orchestration depends on the integrations described below.
 
 ## Current Maturity
 
-This repository is currently a strong architecture, planning framework, CSV-backed catalogue, calculator, and shallow Rust prototype. It is not yet a deployable national cloud platform.
+The repository includes reference designs, a CSV-backed catalogue, calculators and Rust prototypes. Production deployment still requires engineering review, site tests and integration with operating systems.
 
 The current portal is a small standard-library Rust HTTP server with in-process sample data and CSV-backed catalogues. It demonstrates the intended infrastructure workbench, tenant, operator, Edge Shield, config-editor, lifecycle, hardware provisioning, commercial, customer operations, assurance, developer, data-platform, and planner surfaces. Those consoles are wireframes and command-payload prototypes unless a page explicitly says otherwise.
 

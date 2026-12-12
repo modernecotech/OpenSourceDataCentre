@@ -27,3 +27,5 @@ Validation:
 ```bash
 scripts/verify.sh
 ```
+
+For Iraq's [business AI scenario](../ai-ready/README.md), the model assumes the host already owns the first fleet. A per-seat charge funds replacements. The four portal build estimates are separate scenarios. Adding the full build cost would change the starting assets and funding assumptions.

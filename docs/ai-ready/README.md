@@ -1,6 +1,6 @@
 # AI-Ready Facilities
 
-AI-ready datacentres need facility and network readiness, not just model-serving software.
+Use the rack classes below to plan power, cooling and network tests at a site. For an annual service budget, see [Iraq's business AI example](../../data/ai-ready/README.md). Its 850 GWh annual energy limit alone cannot specify rack density, peak demand or backup duration.
 
 Source data:
 

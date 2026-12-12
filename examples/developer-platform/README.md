@@ -1,14 +1,14 @@
 # Developer Platform Examples
 
-These examples are lightweight starter artifacts for the OSDC developer platform.
+For an exercised deployment, the [EcoCollect public service](ecocollect-public/compose.yaml) defines the containers used in the [Baghdad restore drill](../../docs/commissioning/backup-restore-test.md#baghdad-public-api-recovery). Follow the drill for the image, approved public data and verification steps.
 
-They are not complete applications. They show the files the portal should generate when a developer creates a new service:
+The remaining templates illustrate files the portal could generate for new services.
 
 - `.devcontainer/devcontainer.json` for VS Code Dev Containers.
 - `.woodpecker.yml` for CI.
 - `deploy/` manifests for GitOps or OpenTofu review.
 
-The production path is:
+The proposed promotion process has six steps.
 
 1. Create a Forgejo repository from a template.
 2. Open the clone URL in VS Code.

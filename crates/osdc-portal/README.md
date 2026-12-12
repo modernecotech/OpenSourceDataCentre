@@ -1,6 +1,6 @@
 # osdc-portal
 
-`osdc-portal` is the Rust-served GUI and JSON API prototype for the Open Source Data Centre control plane. It uses only the Rust standard library plus `serde`/`serde_json` so the first version stays easy to audit and portable.
+`osdc-portal` is the Rust-served GUI and JSON API prototype for the Open Source Data Centre control plane. Its [Rust dependencies](Cargo.toml) are `csv`, `serde` and `serde_json`. Use the [separate Python example](../../data/ai-ready/README.md#what-happens-after-power-returns) to trace Iraq's assumed AI workload through a power shortage and equipment renewal.
 
 ## Surfaces
 
