@@ -10,6 +10,8 @@ For larger sites, start with the [deployment ladder](#deployment-ladder), [servi
 
 ## How the projects work together
 
+[National transition study](data/ai-ready/README.md) · Compare facility electricity, imported licences, local support and training for business AI adoption across Iraq.
+
 OpenSourceDataCentre contributes hosting profiles, commissioning checks and recovery evidence. The Baghdad public evidence service exercises these methods in CI on a fresh database volume. [Delivery controls](docs/delivery/README.md) · [Commissioning evidence](docs/commissioning/commissioning-evidence-register.md)
 
 - **EcoCollect** is the planned environmental service project. It would use a managed environment for municipal service records, maps and approved field evidence. [EcoCollect](https://github.com/modernecotech/EcoCollect)
